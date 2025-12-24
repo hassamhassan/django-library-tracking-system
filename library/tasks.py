@@ -18,3 +18,11 @@ def send_loan_notification(loan_id):
         )
     except Loan.DoesNotExist:
         pass
+
+@shared_task
+def check_overdue_loans():
+    overdue_loan_ids = Loan.objects.filter(
+        is_returned=False, due_date__lt=date.today()
+    ).values_list('id', flat=True)
+    for loan_ids in overdue_loan_ids:
+        send_loan_notification.delay(loan_ids)
